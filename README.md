@@ -1,12 +1,26 @@
-# gcp_gpu_finder
+# GCP GPU Finder
 
-Find NVIDIA GPU capacity on Google Cloud and keep trying until it is held.
+![GCP GPU Finder locates NVIDIA GPUs on Google Cloud. A green map pin marks a GPU on a relief map of the San Francisco Bay Area.](docs/branding/banner.jpg)
 
-One Python file, standard library only, nothing to install. It signs you in through the Google Cloud CLI (or the metadata server on a Compute Engine VM), checks your project, works out how many GPUs your NVIDIA model, NIM, blueprint or product actually needs, the way Google and NVIDIA publish its deployment (a Vertex AI endpoint on the machine types Google tested, or an NVIDIA NIM on the profiles NVIDIA validated), tells you whether quota or availability is what stands in your way, files the exact quota increase if you ask it to, then sweeps regions, zones, machine types and acquisition methods, for days or weeks if needed, taking GPUs as they appear until every one you asked for is yours. Everything it reads and does is printed as it happens and written to an append-only audit log.
+**Find and reserve NVIDIA GPUs on Google Cloud.** Check your project's quota, compare prices across regions, and see which zones are most likely to have capacity. GCP GPU Finder runs as a single Python file with no third-party packages.
+
+<sub>GCP GPU Finder is an independent project by Arthur Perotti. This script is not an official NVIDIA or Google Cloud product. Neither company maintains or supports it.</sub>
+
+[Quick start](#quick-start) · [Commands](#commands) · [Reservation options](#how-it-holds-capacity) · [GitHub](https://github.com/arthurpmc05/GCP-GPU-Finder) · [GitLab](https://gitlab.com/arthurpmc5/gcp-gpu-finder)
 
 ## Why It Exists
 
-Getting GPUs on a cloud is two problems wearing one error message. Quota is a limit Google sets on your project; availability is whether Google has free hardware in a zone right now. Most people discover which one is blocking them by reading `ZONE_RESOURCE_POOL_EXHAUSTED` and `QUOTA_EXCEEDED` for an afternoon. This tool separates the two, reads your real limits from the Cloud Quotas API, prints a one-sentence verdict, fixes what can be fixed from your side, and then does the patient part: trying the best option first, then every alternative you allowed, over and over, until the request is fully met.
+A GPU request can fail even when your project has enough quota. Quota determines how many GPUs your project can use. Capacity depends on which machines are available in a specific zone when you request them.
+
+Start with `plan` to see what limits your request **without creating billable resources**.
+
+```bash
+python3 gcp_gpu_finder.py plan
+```
+
+- **If quota is the limit**, see the exact shortfall by region and GPU family. You can review and approve a quota increase request before the tool files it.
+- **If capacity is the limit**, compare zones by Google's capacity estimates and price. When you start a search, the tool can retry reservations or virtual machine requests across the locations you choose.
+- **If you're sizing a workload**, compare machine types and GPU counts for Vertex AI endpoints and NVIDIA NIM deployments on Google Kubernetes Engine or Compute Engine.
 
 ## What It Does
 
